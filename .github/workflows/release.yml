@@ -191,6 +191,10 @@ jobs:
       - name: Publish Extension to Open VSX
         if: env.OVSX_PAT != ''
         run: |
+          PUBLISHER=$(node -p "require('./editors/vscode/package.json').publisher")
+          if ! npx -y ovsx verify-pat "$PUBLISHER" -p "$OVSX_PAT"; then
+            npx -y ovsx create-namespace "$PUBLISHER" -p "$OVSX_PAT"
+          fi
           for vsix in dist/vsix-*/*.vsix; do
             npx -y ovsx publish "$vsix" -p "$OVSX_PAT"
           done
