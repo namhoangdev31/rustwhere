@@ -1,0 +1,16 @@
+[package]
+name = "rustwhere-dap"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+hex.workspace = true
+rustwhere-core = { path = "../rustwhere-core" }
+rustwhere-lsp = { path = "../rustwhere-lsp" }
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+tokio.workspace = true
+tracing.workspace = true

@@ -1,0 +1,72 @@
+<idea-plugin>
+  <id>dev.rustwhere.intellij</id>
+  <name>RustWhere</name>
+  <vendor>RustWhere</vendor>
+  <description>
+    <![CDATA[
+    Unified Rust Language Support, LSP4IJ + rust-analyzer supervisor, DAP debugging (lldb-dap),
+    Workspace &amp; crates.io manager, Android NDK build/symbol helper, and AI MCP companion
+    for Android Studio and IntelliJ Platform.
+    ]]>
+  </description>
+
+  <depends>com.intellij.modules.platform</depends>
+  <depends optional="true" config-file="lsp4ij-rustwhere.xml">com.redhat.devtools.lsp4ij</depends>
+
+  <extensions defaultExtensionNs="com.intellij">
+    <notificationGroup id="RustWhere" displayType="BALLOON"/>
+    <postStartupActivity implementation="dev.rustwhere.intellij.RustWhereStartupActivity"/>
+
+    <fileType name="Rust"
+              extensions="rs"
+              language="Rust"
+              fieldName="INSTANCE"
+              implementationClass="dev.rustwhere.intellij.RustFileType"/>
+    <lang.parserDefinition language="Rust"
+                           implementationClass="dev.rustwhere.intellij.RustParserDefinition"/>
+    <lang.syntaxHighlighterFactory language="Rust"
+                                   implementationClass="dev.rustwhere.intellij.RustSyntaxHighlighterFactory"/>
+    <lang.braceMatcher language="Rust"
+                       implementationClass="dev.rustwhere.intellij.RustBraceMatcher"/>
+    <lang.commenter language="Rust"
+                    implementationClass="dev.rustwhere.intellij.RustCommenter"/>
+    <colorSettingsPage implementation="dev.rustwhere.intellij.RustColorSettingsPage"/>
+
+    <configurationType implementation="dev.rustwhere.intellij.RustWhereConfigurationType"/>
+    <programRunner implementation="dev.rustwhere.intellij.RustWhereCargoRunRunner"/>
+    <programRunner implementation="dev.rustwhere.intellij.RustWhereCargoDebugRunner"/>
+    <runConfigurationProducer implementation="dev.rustwhere.intellij.RustRunConfigurationProducer"/>
+    <runLineMarkerProvider language="Rust"
+                           implementationClass="dev.rustwhere.intellij.RustRunLineMarkerContributor"/>
+
+    <additionalTextAttributes scheme="Darcula" file="colorSchemes/RustDark.xml"/>
+    <additionalTextAttributes scheme="Dark" file="colorSchemes/RustDark.xml"/>
+    <additionalTextAttributes scheme="Islands Dark" file="colorSchemes/RustDark.xml"/>
+    <additionalTextAttributes scheme="Default" file="colorSchemes/RustDefault.xml"/>
+    <additionalTextAttributes scheme="Light" file="colorSchemes/RustDefault.xml"/>
+    <additionalTextAttributes scheme="IntelliJ Light" file="colorSchemes/RustDefault.xml"/>
+
+    <toolWindow id="RustWhere"
+                anchor="right"
+                icon="/icons/rustwhere.svg"
+                factoryClass="dev.rustwhere.intellij.RustWhereToolWindowFactory"/>
+  </extensions>
+
+  <actions>
+    <group id="RustWhere.ToolsGroup" text="RustWhere" popup="true">
+      <add-to-group group-id="ToolsMenu" anchor="last"/>
+      <action id="RustWhere.OpenToolWindowAction"
+              class="dev.rustwhere.intellij.RustWhereOpenToolWindowAction"
+              text="Open RustWhere Panel"
+              description="Open the RustWhere Run, Workspace &amp; Tools Panel"/>
+      <action id="RustWhere.DoctorAction"
+              class="dev.rustwhere.intellij.RustWhereDoctorAction"
+              text="Run RustWhere Doctor"
+              description="Check Rust toolchain, rust-analyzer, LLDB, and Android NDK"/>
+      <action id="RustWhere.AndroidBuildAction"
+              class="dev.rustwhere.intellij.RustWhereAndroidBuildAction"
+              text="Build Android JNI (.so via cargo-ndk)"
+              description="Build unstripped Rust JNI libraries and print Symbol Directories"/>
+    </group>
+  </actions>
+</idea-plugin>

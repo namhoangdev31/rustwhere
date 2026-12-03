@@ -1,0 +1,38 @@
+<idea-plugin>
+  <extensions defaultExtensionNs="com.intellij">
+    <lang.fileViewProviderFactory language="Rust"
+                                  implementationClass="com.redhat.devtools.lsp4ij.features.semanticTokens.viewProvider.LSPSemanticTokensStructurelessFileViewProviderFactory"/>
+    <lang.psiStructureViewFactory language="Rust"
+                                  implementationClass="com.redhat.devtools.lsp4ij.features.documentSymbol.LSPDocumentSymbolStructureViewFactory"/>
+    <lang.foldingBuilder language="Rust"
+                         order="first"
+                         implementationClass="com.redhat.devtools.lsp4ij.features.foldingRange.LSPFoldingRangeBuilder"/>
+    <codeBlockProvider language="Rust"
+                       order="first"
+                       implementationClass="com.redhat.devtools.lsp4ij.features.codeBlockProvider.LSPCodeBlockProvider"/>
+    <codeInsight.parameterInfo id="LSPParameterInfoHandlerForRust"
+                               language="Rust"
+                               implementationClass="com.redhat.devtools.lsp4ij.features.signatureHelp.LSPParameterInfoHandler"/>
+  </extensions>
+
+  <extensions defaultExtensionNs="com.redhat.devtools.lsp4ij">
+    <server id="rustwhereLsp"
+            name="RustWhere LSP"
+            factoryClass="dev.rustwhere.intellij.RustWhereLanguageServerFactory"/>
+
+    <languageMapping language="Rust"
+                     serverId="rustwhereLsp"
+                     languageId="rust"/>
+
+    <fileNamePatternMapping patterns="*.rs"
+                            serverId="rustwhereLsp"
+                            languageId="rust"/>
+
+    <semanticTokensColorsProvider serverId="rustwhereLsp"
+                                  class="dev.rustwhere.intellij.RustSemanticTokensColorsProvider"/>
+
+    <debugAdapterServer id="rustwhereDap"
+                        name="RustWhere DAP (lldb-dap)"
+                        factoryClass="dev.rustwhere.intellij.RustWhereDebugAdapterDescriptorFactory"/>
+  </extensions>
+</idea-plugin>

@@ -1,0 +1,61 @@
+name: Release VSIX
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-14
+            target: darwin-arm64
+            rust_target: aarch64-apple-darwin
+          - runner: macos-13
+            target: darwin-x64
+            rust_target: x86_64-apple-darwin
+          - runner: ubuntu-24.04
+            target: linux-x64
+            rust_target: x86_64-unknown-linux-gnu
+          - runner: ubuntu-24.04-arm
+            target: linux-arm64
+            rust_target: aarch64-unknown-linux-gnu
+          - runner: windows-2025
+            target: win32-x64
+            rust_target: x86_64-pc-windows-msvc
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        working-directory: editors/vscode
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: editors/vscode/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust_target }}
+      - run: npm ci
+      - run: cargo build -p rustwhere-cli --release --target ${{ matrix.rust_target }}
+        working-directory: .
+      - name: Copy native binary
+        shell: bash
+        run: |
+          mkdir -p "bin/${{ matrix.target }}"
+          if [[ "${{ runner.os }}" == "Windows" ]]; then name=rustwhere.exe; else name=rustwhere; fi
+          cp "../../target/${{ matrix.rust_target }}/release/$name" "bin/${{ matrix.target }}/$name"
+      - run: npm run compile
+      - run: npm run check:package -- ${{ matrix.target }}
+      - run: npx vsce package --no-dependencies --out "../../rustwhere-${{ matrix.target }}.vsix"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rustwhere-${{ matrix.target }}
+          path: rustwhere-${{ matrix.target }}.vsix

@@ -1,0 +1,373 @@
+{
+  "name": "rustwhere",
+  "displayName": "RustWhere",
+  "description": "Unified Rust LSP supervisor, DAP debugger wrapper, and MCP bridge for Antigravity IDE and VS Code.",
+  "version": "0.1.0",
+  "publisher": "rustwhere",
+  "license": "MIT",
+  "icon": "resources/rustwhere-icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/rustwhere/rustwhere"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Debuggers"
+  ],
+  "activationEvents": [
+    "onLanguage:rust",
+    "workspaceContains:Cargo.toml",
+    "onView:rustwhere.mainView",
+    "onDebugResolve:rustwhere",
+    "onDebugInitialConfigurations"
+  ],
+  "main": "./out/extension.js",
+  "files": [
+    "out/**",
+    "bin/**",
+    "resources/**",
+    "package.json",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "rustwhere",
+          "title": "RustWhere",
+          "icon": "resources/rustwhere-icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "rustwhere": [
+        {
+          "id": "rustwhere.mainView",
+          "name": "RustWhere",
+          "type": "webview"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "rustwhere.openUrl",
+        "title": "RustWhere: Open Local Endpoint"
+      },
+      {
+        "command": "rustwhere.showMenu",
+        "title": "RustWhere: Actions & Core Controls"
+      },
+      {
+        "command": "rustwhere.refreshSidebar",
+        "title": "RustWhere: Refresh Sidebar",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "rustwhere.restartServer",
+        "title": "RustWhere: Restart Language Server",
+        "icon": "$(debug-restart)"
+      },
+      {
+        "command": "rustwhere.doctor",
+        "title": "RustWhere: Run Environment Doctor",
+        "icon": "$(pulse)"
+      },
+      {
+        "command": "rustwhere.toggleTmpTarget",
+        "title": "RustWhere: Toggle /tmp Check Target Dir"
+      },
+      {
+        "command": "rustwhere.toggleCheckCommand",
+        "title": "RustWhere: Toggle Check Mode (check / clippy)"
+      },
+      {
+        "command": "rustwhere.toggleInlayHints",
+        "title": "RustWhere: Toggle Inlay Hints"
+      },
+      {
+        "command": "rustwhere.clearCheckCache",
+        "title": "RustWhere: Clear Check Cache",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "rustwhere.runClippy",
+        "title": "RustWhere: Run Cargo Clippy",
+        "icon": "$(checklist)"
+      },
+      {
+        "command": "rustwhere.runAllTests",
+        "title": "RustWhere: Run All Workspace Tests",
+        "icon": "$(beaker)"
+      },
+      {
+        "command": "rustwhere.installMcpAntigravity",
+        "title": "RustWhere: Install MCP into Antigravity"
+      },
+      {
+        "command": "rustwhere.copyMcpConfig",
+        "title": "RustWhere: Copy MCP Config"
+      },
+      {
+        "command": "rustwhere.androidBuild",
+        "title": "RustWhere: Build Android JNI"
+      },
+      {
+        "command": "rustwhere.androidAttach",
+        "title": "RustWhere: Attach Android LLDB Server"
+      },
+      {
+        "command": "rustwhere.copyAndroidSymbolDir",
+        "title": "RustWhere: Copy Android Symbol Dir"
+      },
+      {
+        "command": "rustwhere.bootstrapDap",
+        "title": "RustWhere: Bootstrap / Check DAP Debugger"
+      },
+      {
+        "command": "rustwhere.runTarget",
+        "title": "Run Target",
+        "icon": "$(play)"
+      },
+      {
+        "command": "rustwhere.debugTarget",
+        "title": "Debug Target",
+        "icon": "$(debug-alt)"
+      },
+      {
+        "command": "rustwhere.runActiveCrate",
+        "title": "RustWhere: Run Crate",
+        "icon": "$(play)"
+      },
+      {
+        "command": "rustwhere.debugActiveCrate",
+        "title": "RustWhere: Debug Crate",
+        "icon": "$(debug-alt)"
+      },
+      {
+        "command": "rustwhere.runRunnable",
+        "title": "RustWhere: Run"
+      },
+      {
+        "command": "rustwhere.debugRunnable",
+        "title": "RustWhere: Debug"
+      },
+      {
+        "command": "rustwhere.toggleCrateIndexing",
+        "title": "Toggle Crate Indexing",
+        "icon": "$(eye)"
+      },
+      {
+        "command": "rustwhere.indexAllCrates",
+        "title": "Index All Crates",
+        "icon": "$(pass-all)"
+      },
+      {
+        "command": "rustwhere.expandMacro",
+        "title": "RustWhere: Expand Macro at Cursor"
+      }
+    ],
+    "menus": {
+      "editor/title/run": [
+        {
+          "command": "rustwhere.runActiveCrate",
+          "when": "resourceLangId == rust",
+          "group": "1_run@1"
+        },
+        {
+          "command": "rustwhere.debugActiveCrate",
+          "when": "resourceLangId == rust",
+          "group": "1_run@2"
+        }
+      ]
+    },
+    "debuggers": [
+      {
+        "type": "rustwhere",
+        "label": "RustWhere (LLDB/GDB DAP)",
+        "languages": [
+          "rust"
+        ],
+        "initialConfigurations": [
+          {
+            "type": "rustwhere",
+            "request": "launch",
+            "name": "RustWhere: Debug Binary",
+            "cargo": {
+              "args": ["build"],
+              "cwd": "${workspaceFolder}"
+            },
+            "args": [],
+            "cwd": "${workspaceFolder}",
+            "workspaceRoot": "${workspaceFolder}"
+          },
+          {
+            "type": "rustwhere",
+            "request": "launch",
+            "name": "RustWhere: Debug Unit Tests",
+            "cargo": {
+              "args": ["test", "--no-run"],
+              "cwd": "${workspaceFolder}"
+            },
+            "args": [],
+            "cwd": "${workspaceFolder}",
+            "workspaceRoot": "${workspaceFolder}"
+          }
+        ],
+        "configurationSnippets": [
+          {
+            "label": "RustWhere: Cargo Launch",
+            "description": "Build and debug a Rust binary via RustWhere",
+            "body": {
+              "type": "rustwhere",
+              "request": "launch",
+              "name": "Debug ${1:binary}",
+              "cargo": {
+                "args": ["build", "--bin", "${1:binary}"],
+                "cwd": "^\"\\${workspaceFolder}\""
+              },
+              "args": [],
+              "cwd": "^\"\\${workspaceFolder}\"",
+              "workspaceRoot": "^\"\\${workspaceFolder}\""
+            }
+          }
+        ],
+        "configurationAttributes": {
+          "launch": {
+            "properties": {
+              "program": {
+                "type": "string",
+                "description": "Path to compiled Rust executable"
+              },
+              "cargo": {
+                "type": "object",
+                "description": "Cargo build arguments to compile before debugging",
+                "properties": {
+                  "args": {
+                    "type": "array",
+                    "items": { "type": "string" }
+                  },
+                  "cwd": {
+                    "type": "string"
+                  }
+                }
+              },
+              "args": {
+                "type": "array",
+                "items": { "type": "string" }
+              },
+              "env": {
+                "type": "object",
+                "description": "Environment variables passed to the debugged process"
+              },
+              "cwd": {
+                "type": "string"
+              },
+              "workspaceRoot": {
+                "type": "string",
+                "description": "Workspace root used by RustWhere's DAP adapter"
+              },
+              "initCommands": {
+                "type": "array",
+                "items": { "type": "string" },
+                "description": "Extra LLDB/GDB commands executed before launch"
+              },
+              "rustPrettyPrinters": {
+                "type": "boolean",
+                "default": true,
+                "description": "Automatically inject rustup LLDB pretty-printers"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "configuration": {
+      "title": "RustWhere",
+      "properties": {
+        "rustwhere.binaryPath": {
+          "type": "string",
+          "default": "",
+          "description": "Optional path to an external rustwhere binary. Leave empty to use the bundled binary."
+        },
+        "rustwhere.targetDirMode": {
+          "type": "string",
+          "enum": ["auto", "tmp", "workspace"],
+          "default": "auto",
+          "description": "Where rust-analyzer stores background check artifacts. 'auto' uses /tmp for external volumes (/Volumes/...)."
+        },
+        "rustwhere.maxThreads": {
+          "type": "number",
+          "default": 8,
+          "description": "Maximum worker threads for rust-analyzer."
+        },
+        "rustwhere.autoIgnore": {
+          "type": "boolean",
+          "default": true,
+          "description": "Automatically add target/ to .antigravityignore."
+        },
+        "rustwhere.checkCommand": {
+          "type": "string",
+          "enum": ["check", "clippy"],
+          "default": "check",
+          "description": "Cargo command used by rust-analyzer for background diagnostics."
+        },
+        "rustwhere.inlayHints": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable rust-analyzer type, parameter, and chaining inlay hints."
+        },
+        "rustwhere.stayInSidebarOnDebug": {
+          "type": "boolean",
+          "default": true,
+          "description": "Keep the RustWhere sidebar visible when a RustWhere debug session starts."
+        },
+        "rustwhere.linkedProjects": {
+          "type": "array",
+          "default": [],
+          "items": { "type": "string" },
+          "description": "Optional explicit Cargo.toml paths for multi-crate workspaces (leave empty for auto-discovery)."
+        },
+        "rustwhere.cargoFeatures": {
+          "type": "array",
+          "default": [],
+          "items": { "type": "string" },
+          "description": "Cargo features passed to rust-analyzer."
+        },
+        "rustwhere.allFeatures": {
+          "type": "boolean",
+          "default": false,
+          "description": "Enable all Cargo features in rust-analyzer."
+        },
+        "rustwhere.extraLspArgs": {
+          "type": "array",
+          "default": [],
+          "items": { "type": "string" },
+          "description": "Custom extra CLI arguments passed to `rustwhere lsp`."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc --noEmit && esbuild src/extension.ts --bundle --outfile=out/extension.js --external:vscode --format=cjs --platform=node --sourcemap",
+    "watch": "esbuild src/extension.ts --bundle --outfile=out/extension.js --external:vscode --format=cjs --platform=node --sourcemap --watch",
+    "build:binary": "node scripts/build-binary.js",
+    "check:package": "node scripts/check-package.js",
+    "package:vsix": "npm run compile && npm run check:package && vsce package --no-dependencies"
+  },
+  "dependencies": {
+    "vscode-languageclient": "^9.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/vscode": "^1.85.0",
+    "@vscode/vsce": "^3.6.0",
+    "esbuild": "^0.28.0",
+    "typescript": "^5.7.2"
+  }
+}

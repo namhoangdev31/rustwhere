@@ -1,0 +1,106 @@
+<?xml version='1.0'?>
+<list>
+  <option name="RUSTWHERE_KEYWORD">
+    <value>
+      <option name="FOREGROUND" value="0033b3"/>
+      <option name="FONT_TYPE" value="1"/>
+    </value>
+  </option>
+  <option name="RUSTWHERE_CONTROL_KEYWORD">
+    <value>
+      <option name="FOREGROUND" value="871094"/>
+      <option name="FONT_TYPE" value="1"/>
+    </value>
+  </option>
+  <option name="RUSTWHERE_STRING">
+    <value>
+      <option name="FOREGROUND" value="067d17"/>
+    </value>
+  </option>
+  <option name="RUSTWHERE_NUMBER">
+    <value>
+      <option name="FOREGROUND" value="1750eb"/>
+    </value>
+  </option>
+  <option name="RUSTWHERE_COMMENT">
+    <value>
+      <option name="FOREGROUND" value="8c8c8c"/>
+      <option name="FONT_TYPE" value="2"/>
+    </value>
+  </option>
+  <option name="RUSTWHERE_DOC_COMMENT">
+    <value>
+      <option name="FOREGROUND" value="5f826b"/>
+      <option name="FONT_TYPE" value="2"/>
+    </value>
+  </option>
+  <option name="RUSTWHERE_FUNCTION_DECL">
+    <value>
+      <option name="FOREGROUND" value="00627a"/>
+    </value>
+  </option>
+  <option name="RUSTWHERE_FUNCTION_CALL">
+    <value>
+      <option name="FOREGROUND" value="00627a"/>
+    </value>
+  </option>
+  <option name="RUSTWHERE_TYPE_NAME">
+    <value>
+      <option name="FOREGROUND" value="007e8a"/>
+    </value>
+  </option>
+  <option name="RUSTWHERE_TRAIT_NAME">
+    <value>
+      <option name="FOREGROUND" value="008060"/>
+      <option name="FONT_TYPE" value="2"/>
+    </value>
+  </option>
+  <option name="RUSTWHERE_TYPE_PARAM">
+    <value>
+      <option name="FOREGROUND" value="007e8a"/>
+    </value>
+  </option>
+  <option name="RUSTWHERE_MACRO">
+    <value>
+      <option name="FOREGROUND" value="9e880d"/>
+    </value>
+  </option>
+  <option name="RUSTWHERE_ATTRIBUTE">
+    <value>
+      <option name="FOREGROUND" value="9e880d"/>
+    </value>
+  </option>
+  <option name="RUSTWHERE_LIFETIME">
+    <value>
+      <option name="FOREGROUND" value="20999d"/>
+      <option name="FONT_TYPE" value="2"/>
+    </value>
+  </option>
+  <option name="RUSTWHERE_ENUM_VARIANT">
+    <value>
+      <option name="FOREGROUND" value="871094"/>
+    </value>
+  </option>
+  <option name="RUSTWHERE_FIELD">
+    <value>
+      <option name="FOREGROUND" value="871094"/>
+    </value>
+  </option>
+  <option name="RUSTWHERE_PARAMETER">
+    <value>
+      <option name="FOREGROUND" value="080808"/>
+    </value>
+  </option>
+  <option name="RUSTWHERE_MUTABLE_VAR">
+    <value>
+      <option name="FOREGROUND" value="080808"/>
+      <option name="EFFECT_COLOR" value="8c8c8c"/>
+      <option name="EFFECT_TYPE" value="1"/>
+    </value>
+  </option>
+  <option name="RUSTWHERE_NAMESPACE">
+    <value>
+      <option name="FOREGROUND" value="7a5200"/>
+    </value>
+  </option>
+</list>

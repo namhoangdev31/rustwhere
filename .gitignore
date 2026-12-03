@@ -1,0 +1,7 @@
+target/
+editors/vscode/node_modules/
+editors/vscode/out/
+editors/vscode/*.vsix
+editors/intellij/.gradle/
+editors/intellij/build/
+.DS_Store
