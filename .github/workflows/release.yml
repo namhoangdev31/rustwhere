@@ -1,13 +1,29 @@
-name: Release RustWhere
+name: CI & Release RustWhere
 
 on:
   push:
+    branches:
+      - main
     tags:
       - "v*"
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish to GitHub Releases / crates.io / VS Code / Open VSX / JetBrains"
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: write
+  id-token: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test-rust:
@@ -25,7 +41,7 @@ jobs:
       - run: cargo test --workspace
 
   build-vsix:
-    name: Build VSIX (${{ matrix.target }})
+    name: Build CLI & VSIX (${{ matrix.target }})
     needs: test-rust
     strategy:
       fail-fast: false
@@ -34,7 +50,7 @@ jobs:
           - os: macos-latest
             target: darwin-arm64
             rust_target: aarch64-apple-darwin
-          - os: macos-13
+          - os: macos-latest
             target: darwin-x64
             rust_target: x86_64-apple-darwin
           - os: ubuntu-latest
@@ -54,24 +70,41 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: editors/vscode/package-lock.json
+      - name: Clean pre-existing binaries
+        shell: bash
+        run: rm -rf editors/vscode/bin/*
       - run: npm ci
+        working-directory: editors/vscode
+      - run: npm run compile
         working-directory: editors/vscode
       - run: node scripts/build-binary.js ${{ matrix.target }}
         working-directory: editors/vscode
-      - run: npx vsce package --target ${{ matrix.target }} --no-dependencies -o rustwhere-${{ matrix.target }}.vsix
+      - run: npm run check:package -- ${{ matrix.target }}
         working-directory: editors/vscode
+      - run: npx vsce package --target ${{ matrix.target }} --ignore-other-target-folders --no-dependencies -o rustwhere-${{ matrix.target }}.vsix
+        working-directory: editors/vscode
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bin-${{ matrix.target }}
+          path: editors/vscode/bin
       - uses: actions/upload-artifact@v4
         with:
           name: vsix-${{ matrix.target }}
           path: editors/vscode/rustwhere-${{ matrix.target }}.vsix
 
   build-intellij:
-    name: Build Android Studio Plugin
-    needs: test-rust
+    name: Build Android Studio & IntelliJ Plugin
+    needs: build-vsix
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: bin-*
+          merge-multiple: true
+          path: editors/vscode/bin
+      - name: Ensure executable permissions on bundled binaries
+        run: chmod +x editors/vscode/bin/darwin-*/rustwhere editors/vscode/bin/linux-*/rustwhere || true
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -85,42 +118,93 @@ jobs:
           path: editors/intellij/build/distributions/*.zip
 
   publish-release:
-    name: Publish GitHub Release & Registries
+    name: Publish GitHub Release & Marketplaces
     needs: [build-vsix, build-intellij]
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publish)
     runs-on: ubuntu-latest
+    env:
+      CRATES_IO_TOKEN: ${{ secrets.CRATES_IO_TOKEN }}
+      VSCE_PAT: ${{ secrets.VSCE_PAT }}
+      VSCE_TRUSTED_PUBLISHING: ${{ vars.VSCE_TRUSTED_PUBLISHING }}
+      OVSX_PAT: ${{ secrets.OVSX_PAT }}
+      JETBRAINS_PUBLISH_TOKEN: ${{ secrets.JETBRAINS_PUBLISH_TOKEN }}
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
       - uses: actions/download-artifact@v4
         with:
+          pattern: vsix-*
           path: dist
-      - uses: softprops/action-gh-release@v2
+      - uses: actions/download-artifact@v4
         with:
-          files: dist/**/*
+          name: rustwhere-intellij
+          path: dist/rustwhere-intellij
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: bin-*
+          merge-multiple: true
+          path: editors/vscode/bin
+      - name: Ensure executable permissions on bundled binaries
+        run: chmod +x editors/vscode/bin/darwin-*/rustwhere editors/vscode/bin/linux-*/rustwhere || true
 
-      - name: Publish Crates to crates.io (when CRATES_IO_TOKEN is set)
-        if: ${{ env.CRATES_IO_TOKEN != '' }}
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/vsix-*/*.vsix
+            dist/rustwhere-intellij/*.zip
+
+      - name: Publish Crates to crates.io
+        if: env.CRATES_IO_TOKEN != ''
+        uses: dtolnay/rust-toolchain@stable
+        with: {}
+      - name: Run cargo publish
+        if: env.CRATES_IO_TOKEN != ''
         env:
-          CRATES_IO_TOKEN: ${{ secrets.CRATES_IO_TOKEN }}
-          CARGO_REGISTRY_TOKEN: ${{ secrets.CRATES_IO_TOKEN }}
+          CARGO_REGISTRY_TOKEN: ${{ env.CRATES_IO_TOKEN }}
         run: |
           for pkg in rustwhere-core rustwhere-lsp rustwhere-dap rustwhere-mcp rustwhere-cli; do
             cargo publish -p "$pkg" --allow-dirty || true
             sleep 15
           done
 
-      - name: Publish Extension to VS Code Marketplace & Open VSX (when tokens are set)
-        if: ${{ env.VSCE_PAT != '' || env.OVSX_PAT != '' }}
-        env:
-          VSCE_PAT: ${{ secrets.VSCE_PAT }}
-          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+      - name: Setup Node.js for Extension Publishing
+        if: env.VSCE_PAT != '' || env.VSCE_TRUSTED_PUBLISHING == 'true' || env.OVSX_PAT != ''
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Publish Extension to VS Code Marketplace (PAT)
+        if: env.VSCE_PAT != ''
         run: |
           for vsix in dist/vsix-*/*.vsix; do
-            if [ -n "$VSCE_PAT" ]; then
-              npx -y @vscode/vsce publish --packagePath "$vsix" -p "$VSCE_PAT"
-            fi
-            if [ -n "$OVSX_PAT" ]; then
-              npx -y ovsx publish "$vsix" -p "$OVSX_PAT"
-            fi
+            npx -y @vscode/vsce@latest publish --packagePath "$vsix" -p "$VSCE_PAT"
           done
+
+      - name: Publish Extension to VS Code Marketplace (OIDC Trusted Publishing)
+        if: env.VSCE_PAT == '' && env.VSCE_TRUSTED_PUBLISHING == 'true'
+        run: |
+          for vsix in dist/vsix-*/*.vsix; do
+            npx -y @vscode/vsce@latest publish --oidc --packagePath "$vsix"
+          done
+
+      - name: Publish Extension to Open VSX
+        if: env.OVSX_PAT != ''
+        run: |
+          for vsix in dist/vsix-*/*.vsix; do
+            npx -y ovsx publish "$vsix" -p "$OVSX_PAT"
+          done
+
+      - name: Setup Java for JetBrains Publishing
+        if: env.JETBRAINS_PUBLISH_TOKEN != ''
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Setup Gradle for JetBrains Publishing
+        if: env.JETBRAINS_PUBLISH_TOKEN != ''
+        uses: gradle/actions/setup-gradle@v4
+      - name: Publish Plugin to JetBrains Marketplace
+        if: env.JETBRAINS_PUBLISH_TOKEN != ''
+        run: ./gradlew publishPlugin --no-daemon
+        working-directory: editors/intellij

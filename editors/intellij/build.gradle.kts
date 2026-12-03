@@ -44,4 +44,8 @@ intellijPlatform {
             untilBuild = "299.*"
         }
     }
+
+    publishing {
+        token = providers.environmentVariable("JETBRAINS_PUBLISH_TOKEN")
+    }
 }
