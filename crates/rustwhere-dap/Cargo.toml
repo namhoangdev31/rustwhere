@@ -1,14 +1,20 @@
 [package]
 name = "rustwhere-dap"
+description = "DAP debug adapter wrapper for lldb-dap and GDB 14+ with Rust pretty-printers and Android NDK helpers."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
 
 [dependencies]
 anyhow.workspace = true
 hex.workspace = true
-rustwhere-core = { path = "../rustwhere-core" }
-rustwhere-lsp = { path = "../rustwhere-lsp" }
+rustwhere-core = { version = "0.1.0", path = "../rustwhere-core" }
+rustwhere-lsp = { version = "0.1.0", path = "../rustwhere-lsp" }
 serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true

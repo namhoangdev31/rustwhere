@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    try {
+      const saved = localStorage.getItem('color-scheme');
+      if (saved === 'light' || saved === 'dark') {
+        document.querySelector('meta[name="color-scheme"]').content = saved;
+        document.documentElement.dataset.theme = saved;
+      }
+    } catch {}
+  </script>
+  <title>RustWhere — Rust LSP supervisor, DAP debugger, and MCP bridge</title>
+  <meta name="description" content="RustWhere runs rust-analyzer, lldb-dap, gdb, Cargo, and cargo-ndk through one Rust binary for Antigravity IDE, VS Code, Cursor, and Android Studio." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="RustWhere" />
+  <meta property="og:description" content="Rust language supervision, debugging, Cargo workspace tools, Android JNI builds, and shared AI MCP tooling." />
+  <meta property="og:url" content="https://github.com/namhoangdev31/rustwhere" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#top">
+        <svg class="brand-logo" width="24" height="24" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+          <rect width="40" height="40" rx="8" fill="#DE5B2A"/>
+          <circle cx="20" cy="20" r="12.5" stroke="#FFFFFF" stroke-width="3.2" stroke-dasharray="2.4 2.1"/>
+          <circle cx="20" cy="20" r="9.5" stroke="#FFFFFF" stroke-width="2.1"/>
+          <path d="M14.5 14.5H20.8C23.1 14.5 24.6 15.8 24.6 17.8C24.6 19.6 23.2 20.8 21.0 21.0L24.5 25.5H25.8M16.6 14.5V25.5M14.5 25.5H19.0M22.8 25.5H26.2M16.6 20.9H20.8" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span class="brand-name">RustWhere</span>
+      </a>
+
+      <nav id="primary-nav" class="nav-links" aria-label="Primary">
+        <a href="#features">Features</a>
+        <a href="#subsystems">Subsystems</a>
+        <a href="#install">Install</a>
+        <a href="#packages">Packages</a>
+        <a href="https://github.com/namhoangdev31/rustwhere" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </nav>
+
+      <div class="header-controls">
+        <button type="button" id="theme-toggle" class="control-btn" aria-label="Toggle color theme">
+          <span class="theme-label-dark">Dark</span>
+          <span class="theme-label-light">Light</span>
+        </button>
+
+        <button type="button" id="menu-toggle" class="control-btn menu-toggle" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="primary-nav">
+          Menu
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section id="top" class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <h1>Rust tooling across editors and AI agents.</h1>
+          <p class="lead">
+            RustWhere runs <code>rust-analyzer</code>, <code>lldb-dap</code>, <code>gdb</code>, Cargo, and
+            <code>cargo-ndk</code> through one Rust binary so your IDE and AI coding tools share the same workspace state.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#install">Install CLI</a>
+            <a class="btn btn-secondary" href="https://github.com/namhoangdev31/rustwhere/releases" target="_blank" rel="noopener noreferrer">Download releases</a>
+          </div>
+          <dl class="spec-strip">
+            <div>
+              <dt>Version</dt>
+              <dd>0.1.0</dd>
+            </div>
+            <div>
+              <dt>Edition</dt>
+              <dd>Rust 2024</dd>
+            </div>
+            <div>
+              <dt>License</dt>
+              <dd>MIT / Apache-2.0</dd>
+            </div>
+            <div>
+              <dt>Platforms</dt>
+              <dd>macOS, Linux, Windows</dd>
+            </div>
+          </dl>
+        </div>
+
+        <aside class="arch-panel" aria-label="System layout">
+          <div class="arch-section">
+            <div class="arch-label">Clients</div>
+            <ul class="arch-list">
+              <li><span>Antigravity / VS Code / Cursor</span><code>.vsix</code></li>
+              <li><span>Android Studio / IntelliJ</span><code>.zip + LSP4IJ</code></li>
+              <li><span>Claude Code / Codex / Gemini CLI</span><code>MCP stdio</code></li>
+            </ul>
+          </div>
+          <div class="arch-divider">LSP, DAP, and Unix Domain Socket</div>
+          <div class="arch-section arch-core">
+            <div class="arch-label"><code>rustwhere</code> binary</div>
+            <ul class="arch-list">
+              <li><code>lsp</code><span>Crash replay, target guard, UDS bridge</span></li>
+              <li><code>dap</code><span>lldb-dap / GDB 14+, pretty-printers</span></li>
+              <li><code>mcp</code><span>Shared UDS tools, Cargo JSON</span></li>
+              <li><code>doctor</code><span>Toolchain, LLDB Python, NDK checks</span></li>
+              <li><code>android</code><span>cargo-ndk .so build, adb attach</span></li>
+            </ul>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="features" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>What it solves</h2>
+        </div>
+
+        <div class="spec-grid">
+          <article class="spec-item">
+            <h3>Crash recovery</h3>
+            <p>When <code>rust-analyzer</code> exits unexpectedly, <code>rustwhere lsp</code> restarts it, waits for <code>initialize</code>, and replays open file buffers from <code>didOpen</code> and recent edits.</p>
+          </article>
+
+          <article class="spec-item">
+            <h3>Process cleanup</h3>
+            <p>Child processes run inside an isolated Unix process group via <code>setpgid</code> and <code>killpg</code>, then exit on IDE stdin EOF so abandoned workers do not linger in memory.</p>
+          </article>
+
+          <article class="spec-item">
+            <h3>Target isolation</h3>
+            <p>IDE checks write to <code>target/rustwhere-check</code>, or <code>/tmp/rustwhere-&lt;hash&gt;</code> on external volumes such as macOS <code>/Volumes</code>, avoiding Cargo lock contention.</p>
+          </article>
+
+          <article class="spec-item">
+            <h3>LLDB and GDB pretty-printers</h3>
+            <p>Wraps Apple/Xcode <code>lldb-dap</code> or <code>gdb --interpreter=dap</code>, builds targets from Cargo JSON diagnostics, loads Rustup <code>lldb_lookup.py</code>, and strips <code>sourceReference: 0</code> lookups.</p>
+          </article>
+
+          <article class="spec-item">
+            <h3>Shared MCP over UDS</h3>
+            <p>AI assistants talk to <code>rustwhere mcp</code> over a Unix Domain Socket backed by your IDE's running <code>rust-analyzer</code> instead of starting a second server.</p>
+          </article>
+
+          <article class="spec-item">
+            <h3>Android Studio and JNI</h3>
+            <p>Ships custom <code>RustLanguage</code> highlighting, Darcula and Islands themes, a three-tab tool window, NDK path detection, and unstripped <code>.so</code> symbol directories via <code>cargo-ndk</code>.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="subsystems" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>Subsystems</h2>
+        </div>
+
+        <div class="tabs-shell">
+          <div class="tablist" role="tablist" aria-label="RustWhere subsystems">
+            <button type="button" role="tab" id="tab-cli" aria-selected="true" tabindex="0">CLI &amp; LSP</button>
+            <button type="button" role="tab" id="tab-vscode" aria-selected="false" tabindex="-1">VS Code &amp; Antigravity</button>
+            <button type="button" role="tab" id="tab-android" aria-selected="false" tabindex="-1">Android Studio &amp; IntelliJ</button>
+            <button type="button" role="tab" id="tab-mcp" aria-selected="false" tabindex="-1">MCP server</button>
+          </div>
+
+          <div class="tabpanels">
+            <div role="tabpanel" id="panel-cli" aria-labelledby="tab-cli" tabindex="0">
+              <div class="panel-box">
+                <div class="panel-head">
+                  <h3>Binary subcommands</h3>
+                  <p>Workspace crates are <code>rustwhere-core</code>, <code>rustwhere-lsp</code>, <code>rustwhere-dap</code>, <code>rustwhere-mcp</code>, and <code>rustwhere-cli</code>.</p>
+                </div>
+                <div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Command</th>
+                        <th>Role</th>
+                        <th>Behavior</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td><code>rustwhere doctor [--json]</code></td>
+                        <td>Environment check</td>
+                        <td>Verifies <code>rustc</code>, <code>rust-analyzer</code>, <code>lldb-dap</code> or <code>gdb 14+</code>, LLDB Python import, Android NDK, <code>cargo-ndk</code>, and <code>adb</code>.</td>
+                      </tr>
+                      <tr>
+                        <td><code>rustwhere lsp</code></td>
+                        <td>LSP supervisor</td>
+                        <td>Finds nested standalone crates, supports <code>--tmp-target</code>, <code>--cargo-feature</code>, and <code>--all-features</code>, and opens the UDS bridge.</td>
+                      </tr>
+                      <tr>
+                        <td><code>rustwhere dap</code></td>
+                        <td>DAP adapter</td>
+                        <td>Rewrites <code>cargo</code> launch configs, injects Rustup pretty-printers, and filters synthetic disassembly noise.</td>
+                      </tr>
+                      <tr>
+                        <td><code>rustwhere mcp</code></td>
+                        <td>MCP stdio server</td>
+                        <td>Provides <code>rust_diagnostics</code>, <code>rust_workspace_graph</code>, <code>rust_expand_macro</code>, and <code>rust_inspect_symbol</code>.</td>
+                      </tr>
+                      <tr>
+                        <td><code>rustwhere android</code></td>
+                        <td>JNI build and attach</td>
+                        <td>Builds unstripped <code>.so</code> libraries with <code>cargo-ndk</code>, prints Android Studio Symbol Directories, and attaches over <code>adb</code>.</td>
+                      </tr>
+                      <tr>
+                        <td><code>rustwhere install</code></td>
+                        <td>AI client setup</td>
+                        <td>Supports <code>--dry-run</code> and <code>--workspace</code> to merge <code>rustwhere mcp</code> into Antigravity, Claude Code, Cursor, and Gemini CLI configs.</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <div role="tabpanel" id="panel-vscode" aria-labelledby="tab-vscode" hidden="until-found">
+              <div class="panel-box">
+                <div class="panel-head">
+                  <h3>VS Code, Antigravity, and Cursor</h3>
+                  <p>Extension source lives in <code>editors/vscode</code> and targets VS Code <code>^1.85.0</code>.</p>
+                </div>
+                <div class="panel-split">
+                  <ul class="detail-list">
+                    <li>Three-tab sidebar (<code>Run</code>, <code>Workspace</code>, <code>Tools</code>) to run targets, restart LSP, expand macros at cursor, toggle Cargo features, and manage dependencies.</li>
+                    <li>CodeLens actions (<code>Run</code>, <code>Debug</code>, <code>Test</code>) above <code>fn main()</code> and <code>#[test]</code>, plus inline variable values while paused at breakpoints.</li>
+                    <li><code>crates.io</code> search and install with version selection, feature toggles, and one-click <code>cargo update</code> or <code>cargo remove</code>.</li>
+                    <li>Local listening port detection for Axum, Actix, Rocket, and <code>laravel-rust</code> backends.</li>
+                  </ul>
+                  <div class="settings-panel">
+                    <h4>Extension settings</h4>
+                    <ul class="kv-list">
+                      <li><code>rustwhere.checkCommand</code><span><code>"check"</code> or <code>"clippy"</code></span></li>
+                      <li><code>rustwhere.tmpTarget</code><span><code>auto</code>, <code>always</code>, or <code>workspace</code></span></li>
+                      <li><code>rustwhere.cargoFeatures</code><span>Enabled Cargo features array</span></li>
+                      <li><code>rustwhere.allFeatures</code><span>Pass <code>--all-features</code></span></li>
+                      <li><code>rustwhere.inlayHints</code><span>Type and parameter inlay hints</span></li>
+                      <li><code>rustwhere.stayInSidebarOnDebug</code><span>Keep sidebar open while debugging</span></li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div role="tabpanel" id="panel-android" aria-labelledby="tab-android" hidden="until-found">
+              <div class="panel-box">
+                <div class="panel-head">
+                  <h3>Android Studio and IntelliJ IDEA</h3>
+                  <p>Supports IDE builds <code>242</code> through <code>299.*</code> with a bundled binary and optional <code>LSP4IJ</code> integration.</p>
+                </div>
+                <ul class="detail-list">
+                  <li>Registers <code>RustLanguage</code>, <code>RustFileType</code>, lexer highlighting, brace matching, <code>Cmd+/</code> comments, Darcula/Islands color schemes, inlay hints, and Go to Declaration.</li>
+                  <li>Creates <code>Rust (RustWhere)</code> run configurations for workspace <code>[bin]</code> targets on project open and adds gutter Play icons beside <code>fn main()</code> and <code>#[test]</code>.</li>
+                  <li>Bundles the platform CLI binary inside the plugin JAR and locates installed Android NDK directories automatically.</li>
+                  <li>Builds unstripped JNI <code>.so</code> libraries for <code>arm64-v8a</code>, <code>armeabi-v7a</code>, <code>x86_64</code>, and <code>x86</code>, then copies Symbol Directories for <code>Dual (Java + Native)</code> or <code>Native Only</code> attach.</li>
+                </ul>
+              </div>
+            </div>
+
+            <div role="tabpanel" id="panel-mcp" aria-labelledby="tab-mcp" hidden="until-found">
+              <div class="panel-box">
+                <div class="panel-head">
+                  <h3>MCP tools</h3>
+                  <p><code>rustwhere mcp</code> reads stdio NDJSON from AI clients and queries the IDE's warm <code>rust-analyzer</code> over Unix Domain Socket.</p>
+                </div>
+                <div class="mcp-list">
+                  <div class="mcp-item">
+                    <code>rust_diagnostics</code>
+                    <p>Runs <code>cargo check</code> or <code>cargo clippy</code> and returns structured diagnostics, spans, and suggested replacements.</p>
+                  </div>
+                  <div class="mcp-item">
+                    <code>rust_workspace_graph</code>
+                    <p>Lists workspace crates, Cargo targets, and dependency edges across monorepos and nested standalone crates.</p>
+                  </div>
+                  <div class="mcp-item">
+                    <code>rust_expand_macro</code>
+                    <p>Expands macros at 1-based <code>file:line:column</code> over live LSP UDS with <code>cargo expand</code> fallback.</p>
+                  </div>
+                  <div class="mcp-item">
+                    <code>rust_inspect_symbol</code>
+                    <p>Queries live <code>hover</code> types and docs, <code>definition</code>, and <code>references</code> from the open IDE session.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="install" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>Install</h2>
+        </div>
+
+        <div class="install-grid">
+          <div class="snippet-block">
+            <h3>Install CLI</h3>
+            <div class="copyable">
+              <pre><code id="cmd-install">rustup component add rust-analyzer
+cargo install rustwhere-cli
+rustwhere doctor</code></pre>
+              <div class="copy-wrap">
+                <button type="button" class="copy-button" data-copy-target="cmd-install" aria-label="Copy CLI installation commands">Copy</button>
+                <span class="tip" role="status" aria-live="polite"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="snippet-block">
+            <h3>Build from source</h3>
+            <div class="copyable">
+              <pre><code id="cmd-source">git clone https://github.com/namhoangdev31/rustwhere.git
+cd rustwhere
+cargo install --path crates/rustwhere-cli
+cargo test --workspace</code></pre>
+              <div class="copy-wrap">
+                <button type="button" class="copy-button" data-copy-target="cmd-source" aria-label="Copy source build commands">Copy</button>
+                <span class="tip" role="status" aria-live="polite"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="snippet-block">
+            <h3>Package VS Code or Antigravity extension</h3>
+            <div class="copyable">
+              <pre><code id="cmd-vsix">cd editors/vscode
+npm install
+npm run build:binary
+npm run package:vsix
+antigravity-ide --install-extension rustwhere-0.1.0.vsix --force</code></pre>
+              <div class="copy-wrap">
+                <button type="button" class="copy-button" data-copy-target="cmd-vsix" aria-label="Copy VSIX build and install commands">Copy</button>
+                <span class="tip" role="status" aria-live="polite"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="snippet-block">
+            <h3>Register MCP and build Android JNI</h3>
+            <div class="copyable">
+              <pre><code id="cmd-mcp">rustwhere install --dry-run
+rustwhere install --workspace /path/to/your/rust-project
+rustwhere android build --abi arm64-v8a</code></pre>
+              <div class="copy-wrap">
+                <button type="button" class="copy-button" data-copy-target="cmd-mcp" aria-label="Copy MCP and Android JNI commands">Copy</button>
+                <span class="tip" role="status" aria-live="polite"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="packages" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <h2>Releases and packages</h2>
+        </div>
+
+        <div class="spec-grid spec-grid-2">
+          <article class="spec-item">
+            <h3>crates.io</h3>
+            <p>All five crates (<code>rustwhere-core</code>, <code>rustwhere-lsp</code>, <code>rustwhere-dap</code>, <code>rustwhere-mcp</code>, <code>rustwhere-cli</code>) carry workspace dependency versions and crate metadata.</p>
+          </article>
+          <article class="spec-item">
+            <h3>GitHub Releases</h3>
+            <p>Tagging <code>v*</code> runs <code>cargo test --workspace</code> on Linux, macOS, and Windows, then uploads <code>.vsix</code> builds for <code>darwin-arm64</code>, <code>darwin-x64</code>, <code>linux-x64</code>, <code>win32-x64</code> and the IntelliJ <code>.zip</code>.</p>
+          </article>
+          <article class="spec-item">
+            <h3>VS Code and Open VSX</h3>
+            <p>Compatible with Antigravity IDE, VS Code (<code>^1.85.0</code>), Cursor, and VSCodium with platform binaries bundled in the package.</p>
+          </article>
+          <article class="spec-item">
+            <h3>JetBrains and Android Studio</h3>
+            <p>Compatible with IntelliJ IDEA and Android Studio builds <code>242</code> through <code>299.*</code>, with optional <code>LSP4IJ</code> support.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>RustWhere v0.1.0, MIT / Apache-2.0</p>
+      <div class="footer-links">
+        <a href="https://github.com/namhoangdev31/rustwhere" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/namhoangdev31/rustwhere/releases" target="_blank" rel="noopener noreferrer">Releases</a>
+        <a href="https://github.com/namhoangdev31/rustwhere/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">License</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js" defer></script>
+</body>
+</html>

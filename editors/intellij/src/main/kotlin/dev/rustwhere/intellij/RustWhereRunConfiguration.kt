@@ -25,12 +25,14 @@ import com.intellij.execution.lineMarker.RunLineMarkerContributor
 import com.intellij.execution.process.OSProcessHandler
 import com.intellij.execution.process.ProcessHandler
 import com.intellij.execution.process.ProcessTerminatedListener
+import com.intellij.execution.runners.AsyncProgramRunner
 import com.intellij.execution.runners.DefaultProgramRunner
 import com.intellij.execution.runners.ExecutionEnvironment
-import com.intellij.execution.runners.GenericProgramRunner
+import com.intellij.execution.ui.RunContentDescriptor
 import com.intellij.icons.AllIcons
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.fileChooser.FileChooserDescriptorFactory
+import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.options.SettingsEditor
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.ComboBox
@@ -41,6 +43,8 @@ import com.intellij.ui.components.JBLabel
 import com.intellij.ui.components.JBTextField
 import com.intellij.util.execution.ParametersListUtil
 import com.intellij.util.ui.FormBuilder
+import org.jetbrains.concurrency.AsyncPromise
+import org.jetbrains.concurrency.Promise
 import java.io.File
 import javax.swing.JComponent
 
@@ -213,7 +217,7 @@ class RustWhereCargoRunRunner : DefaultProgramRunner() {
         executorId == DefaultRunExecutor.EXECUTOR_ID && profile is RustWhereRunConfiguration
 }
 
-class RustWhereCargoDebugRunner : GenericProgramRunner<RunnerSettings>() {
+class RustWhereCargoDebugRunner : AsyncProgramRunner<RunnerSettings>() {
     override fun getRunnerId(): String = "RustWhereCargoDebugRunner"
 
     override fun canRun(executorId: String, profile: RunProfile): Boolean =
@@ -221,8 +225,15 @@ class RustWhereCargoDebugRunner : GenericProgramRunner<RunnerSettings>() {
             profile is RustWhereRunConfiguration &&
             RustWhereLspBridge.isLsp4ijAvailable()
 
-    override fun execute(environment: ExecutionEnvironment, callback: com.intellij.execution.runners.ProgramRunner.Callback?, state: RunProfileState) {
-        val cfg = environment.runProfile as? RustWhereRunConfiguration ?: return
+    override fun execute(environment: ExecutionEnvironment, state: RunProfileState): Promise<RunContentDescriptor?> {
+        val promise = AsyncPromise<RunContentDescriptor?>()
+        FileDocumentManager.getInstance().saveAllDocuments()
+        val cfg = environment.runProfile as? RustWhereRunConfiguration
+        if (cfg == null) {
+            promise.setError(ExecutionException("Expected a Rust (RustWhere) run configuration."))
+            return promise
+        }
+
         val parsed = ParametersListUtil.parse(cfg.command)
         val workDir = cfg.workingDirectory.takeIf { it.isNotBlank() } ?: environment.project.basePath ?: "."
         val isTest = parsed.firstOrNull() == "test"
@@ -242,17 +253,37 @@ class RustWhereCargoDebugRunner : GenericProgramRunner<RunnerSettings>() {
             if (idx >= 0 && idx + 1 < parsed.size) parsed.subList(idx + 1, parsed.size) else emptyList()
         }
         val filterName = cfg.targetName.takeIf { it.isNotBlank() }
-        ApplicationManager.getApplication().invokeLater {
-            RustWhereLspBridge.debugCargoArgs(
-                project = environment.project,
-                configName = "Debug ${cfg.name}",
+            ?: extractFlagValue(buildArgs, "--bin", "--test", "--example")
+        val env = cfg.envData
+
+        try {
+            val descriptor = RustWhereLspBridge.startDirectDebugSession(
+                environment = environment,
+                runner = this,
                 workDir = workDir,
                 cargoBuildArgs = buildArgs,
+                packageName = cfg.packageName.takeIf { it.isNotBlank() },
                 filterTargetName = filterName,
+                targetKind = cfg.targetKind.takeIf { it.isNotBlank() },
                 programArgs = programArgs,
+                envMap = env.envs,
+                passParentEnvs = env.isPassParentEnvs,
                 sourceFile = null
             )
+            promise.setResult(descriptor)
+        } catch (t: Throwable) {
+            promise.setError(t)
         }
+        return promise
+    }
+
+    private fun extractFlagValue(args: List<String>, vararg flags: String): String? {
+        for (i in 0 until args.size - 1) {
+            if (args[i] in flags) {
+                return args[i + 1]
+            }
+        }
+        return null
     }
 }
 
@@ -300,28 +331,43 @@ internal object RustWhereRunConfigHelper {
         executor: Executor = DefaultRunExecutor.getRunExecutorInstance()
     ) {
         val runManager = RunManager.getInstance(project)
-        val factory = RustWhereConfigurationType.getInstance().configurationFactories.firstOrNull() ?: return
-        val prefix = if (testOnly) "Test" else "Run"
-        val name = "$prefix ${crate.name} (${target.name})"
-        val existing = runManager.findConfigurationByName(name)
-        val settings = existing ?: runManager.createConfiguration(name, factory)
+        val configType = RustWhereConfigurationType.getInstance()
+        val factory = configType.configurationFactories.firstOrNull() ?: return
+        val desiredKind = if (testOnly) "test" else target.runnableKind
+
+        // Reuse an existing Rust (RustWhere) config for the same crate/target so user env/args persist.
+        val existing = runManager.getConfigurationSettingsList(configType).firstOrNull { settings ->
+            val cfg = settings.configuration as? RustWhereRunConfiguration ?: return@firstOrNull false
+            cfg.packageName == crate.name &&
+                cfg.targetName == target.name &&
+                cfg.targetKind == desiredKind &&
+                cfg.workingDirectory == crate.crateDir
+        }
+
+        val name = if (testOnly) {
+            "Test ${crate.name} (${target.name})"
+        } else {
+            val binCount = crate.targets.count { it.isBin }
+            if (target.isBin && binCount == 1) crate.name else "${crate.name} (${target.name})"
+        }
+        val fallbackByName = existing ?: runManager.findConfigurationByName(name)
+        val settings = fallbackByName ?: runManager.createConfiguration(name, factory)
         val cfg = settings.configuration as? RustWhereRunConfiguration ?: return
 
-        val cmd = when {
-            testOnly && target.isTest -> "test -p ${crate.name} --test ${target.name}"
-            testOnly && target.isLib -> "test -p ${crate.name} --lib"
-            testOnly && target.isBin -> "test -p ${crate.name} --bin ${target.name}"
-            testOnly -> "test -p ${crate.name}"
-            target.isExample -> "run -p ${crate.name} --example ${target.name}"
-            else -> "run -p ${crate.name} --bin ${target.name}"
-        }
-        cfg.command = cmd
-        cfg.workingDirectory = crate.crateDir
-        cfg.packageName = crate.name
-        cfg.targetName = target.name
-        cfg.targetKind = if (testOnly) "test" else target.runnableKind
-
-        if (existing == null) {
+        if (fallbackByName == null) {
+            val cmd = when {
+                testOnly && target.isTest -> "test -p ${crate.name} --test ${target.name}"
+                testOnly && target.isLib -> "test -p ${crate.name} --lib"
+                testOnly && target.isBin -> "test -p ${crate.name} --bin ${target.name}"
+                testOnly -> "test -p ${crate.name}"
+                target.isExample -> "run -p ${crate.name} --example ${target.name}"
+                else -> "run -p ${crate.name} --bin ${target.name}"
+            }
+            cfg.command = cmd
+            cfg.workingDirectory = crate.crateDir
+            cfg.packageName = crate.name
+            cfg.targetName = target.name
+            cfg.targetKind = desiredKind
             runManager.addConfiguration(settings)
         }
         runManager.selectedConfiguration = settings

@@ -12,6 +12,11 @@ members = [
 version = "0.1.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
+repository = "https://github.com/namhoangdev31/rustwhere"
+homepage = "https://github.com/namhoangdev31/rustwhere"
+readme = "README.md"
+keywords = ["rust-analyzer", "lsp", "dap", "mcp", "android"]
+categories = ["development-tools", "development-tools::debugging"]
 
 [workspace.dependencies]
 anyhow = "1.0"

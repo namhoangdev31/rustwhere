@@ -527,10 +527,17 @@ private class RustWhereToolWindowPanel(private val project: Project) : JBPanel<R
                             }
                             if (target.isBin || target.isExample || target.isTest || target.isLib) {
                                 btns.add(slimButton("Debug", AllIcons.Actions.StartDebugger) {
-                                    val launched = RustWhereLspBridge.debugCargoTarget(project, crate, target)
-                                    if (!launched) {
+                                    if (!RustWhereLspBridge.isLsp4ijAvailable()) {
                                         appendOutput("[dap] LSP4IJ Debug Adapter unavailable.\n")
+                                        return@slimButton
                                     }
+                                    RustWhereRunConfigHelper.executeCargoTarget(
+                                        project = project,
+                                        crate = crate,
+                                        target = target,
+                                        testOnly = target.isTest || target.isLib,
+                                        executor = com.intellij.execution.executors.DefaultDebugExecutor.getDebugExecutorInstance()
+                                    )
                                 })
                                 btns.add(slimButton("Test", AllIcons.RunConfigurations.TestState.Run) {
                                     RustWhereRunConfigHelper.executeCargoTarget(project, crate, target, testOnly = true)

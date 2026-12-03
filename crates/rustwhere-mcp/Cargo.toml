@@ -1,13 +1,19 @@
 [package]
 name = "rustwhere-mcp"
+description = "AI-native Model Context Protocol (MCP) stdio bridge multiplexing live rust-analyzer UDS state and Cargo diagnostics."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
 
 [dependencies]
 anyhow.workspace = true
-rustwhere-core = { path = "../rustwhere-core" }
-rustwhere-lsp = { path = "../rustwhere-lsp" }
+rustwhere-core = { version = "0.1.0", path = "../rustwhere-core" }
+rustwhere-lsp = { version = "0.1.0", path = "../rustwhere-lsp" }
 serde.workspace = true
 serde_json.workspace = true
 tokio.workspace = true

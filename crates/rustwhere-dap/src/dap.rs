@@ -74,6 +74,10 @@ pub fn rewrite_launch_request(
             .map(PathBuf::from)
             .unwrap_or_else(|| default_workspace.to_path_buf());
 
+        if !args_obj.contains_key("cwd") {
+            args_obj.insert("cwd".into(), json!(cwd.to_string_lossy()));
+        }
+
         let filter_target = cargo_val
             .get("filter")
             .and_then(|f| f.get("name"))
@@ -204,7 +208,30 @@ pub async fn run_dap_proxy(workspace_root: Option<PathBuf>) -> Result<()> {
         let is_launch = is_request && cmd_name == Some("launch");
 
         let outbound = if is_launch {
-            match rewrite_launch_request(&msg, &tc, &default_ws) {
+            if msg.pointer("/arguments/cargo").is_some() {
+                seq_counter += 1;
+                let _ = ide_out_tx
+                    .send(json!({
+                        "seq": seq_counter,
+                        "type": "event",
+                        "event": "output",
+                        "body": {
+                            "category": "console",
+                            "output": "Building Cargo target before attaching lldb-dap...\n"
+                        }
+                    }))
+                    .await;
+            }
+            let tc_clone = tc.clone();
+            let ws_clone = default_ws.clone();
+            let msg_clone = msg.clone();
+            let rewrite_res = tokio::task::spawn_blocking(move || {
+                rewrite_launch_request(&msg_clone, &tc_clone, &ws_clone)
+            })
+            .await
+            .map_err(|e| format!("cargo build task panicked: {e}"))
+            .and_then(|r| r);
+            match rewrite_res {
                 Ok(rewritten) => rewritten,
                 Err(err_msg) => {
                     seq_counter += 1;

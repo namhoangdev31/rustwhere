@@ -34,5 +34,11 @@
     <debugAdapterServer id="rustwhereDap"
                         name="RustWhere DAP (lldb-dap)"
                         factoryClass="dev.rustwhere.intellij.RustWhereDebugAdapterDescriptorFactory"/>
+
+    <languageMapping language="Rust"
+                     serverId="rustwhereDap"/>
+
+    <fileTypeMapping fileType="Rust"
+                     serverId="rustwhereDap"/>
   </extensions>
 </idea-plugin>
