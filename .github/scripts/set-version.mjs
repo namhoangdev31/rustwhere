@@ -20,13 +20,13 @@ if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.test(version)) {
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 
-function replaceChecked(relPath, pattern, replacement) {
+function replaceChecked(relPath, pattern, replacementFn) {
   const fullPath = path.join(root, relPath);
   const before = fs.readFileSync(fullPath, "utf8");
   let count = 0;
   const after = before.replace(pattern, (...args) => {
     count += 1;
-    return typeof replacement === "function" ? replacement(...args) : replacement;
+    return replacementFn(...args);
   });
   if (count === 0) {
     throw new Error(`No version pattern matched in ${relPath}`);
@@ -50,14 +50,14 @@ function updateJsonVersion(relPath, updater) {
 replaceChecked(
   "Cargo.toml",
   /(\[workspace\.package\][\s\S]*?^version\s*=\s*)"[^"]+"/m,
-  `$1"${version}"`
+  (_match, prefix) => `${prefix}"${version}"`
 );
 
 for (const crate of ["rustwhere-lsp", "rustwhere-dap", "rustwhere-mcp", "rustwhere-cli"]) {
   replaceChecked(
     `crates/${crate}/Cargo.toml`,
     /^(rustwhere-(?:core|lsp|dap|mcp)\s*=\s*\{\s*version\s*=\s*)"[^"]+"/gm,
-    `$1"${version}"`
+    (_match, prefix) => `${prefix}"${version}"`
   );
 }
 
@@ -75,5 +75,5 @@ updateJsonVersion("editors/vscode/package-lock.json", (lock) => {
 replaceChecked(
   "editors/intellij/build.gradle.kts",
   /^version\s*=\s*"[^"]+"/m,
-  `version = "${version}"`
+  () => `version = "${version}"`
 );
