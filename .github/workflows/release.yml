@@ -63,6 +63,10 @@ jobs:
         run: rm -rf editors/vscode/bin/*
       - run: npm ci
         working-directory: editors/vscode
+      - name: Sync version from Git tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: node .github/scripts/set-version.mjs "$GITHUB_REF_NAME"
       - run: npm run compile
         working-directory: editors/vscode
       - run: node scripts/build-binary.js ${{ matrix.target }}
@@ -86,6 +90,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Sync version from Git tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: node .github/scripts/set-version.mjs "$GITHUB_REF_NAME"
       - uses: actions/download-artifact@v4
         with:
           pattern: bin-*
@@ -118,6 +128,12 @@ jobs:
       JETBRAINS_PUBLISH_TOKEN: ${{ secrets.JETBRAINS_PUBLISH_TOKEN }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Sync version from Git tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: node .github/scripts/set-version.mjs "$GITHUB_REF_NAME"
       - uses: actions/download-artifact@v4
         with:
           pattern: vsix-*
@@ -152,15 +168,12 @@ jobs:
           CARGO_REGISTRY_TOKEN: ${{ env.CRATES_IO_TOKEN }}
         run: |
           for pkg in rustwhere-core rustwhere-lsp rustwhere-dap rustwhere-mcp rustwhere-cli; do
-            cargo publish -p "$pkg" --allow-dirty || true
+            if ! cargo publish -p "$pkg" --allow-dirty; then
+              echo "::warning::Failed to publish $pkg to crates.io; skipping remaining crates."
+              break
+            fi
             sleep 15
           done
-
-      - name: Setup Node.js for Extension Publishing
-        if: env.VSCE_PAT != '' || env.VSCE_TRUSTED_PUBLISHING == 'true' || env.OVSX_PAT != ''
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
 
       - name: Publish Extension to VS Code Marketplace (PAT)
         if: env.VSCE_PAT != ''
@@ -184,7 +197,7 @@ jobs:
             npx -y ovsx create-namespace "$PUBLISHER" -p "$OVSX_PAT"
           fi
           for vsix in dist/vsix-*/*.vsix; do
-            npx -y ovsx publish "$vsix" -p "$OVSX_PAT"
+            npx -y ovsx publish "$vsix" --skip-duplicate -p "$OVSX_PAT"
           done
 
       - name: Setup Java for JetBrains Publishing
