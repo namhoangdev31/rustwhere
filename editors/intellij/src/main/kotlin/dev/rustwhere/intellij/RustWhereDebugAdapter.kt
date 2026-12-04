@@ -195,7 +195,9 @@ internal object RustWhereDapLauncher {
                 return DAPDebugProcess(dapState, session, execResult, isDebug)
             }
         }
-        return startXDebugSession(project, environment, starter)
+        val contentDescriptor = startXDebugSession(project, environment, starter)
+        RustWhereDebugWatchService.getInstance(project).attachEnvironment(contentDescriptor, environment)
+        return contentDescriptor
     }
 
     fun debugCargoTarget(project: Project, crate: CargoCrateInfo, target: CargoTargetInfo): Boolean {
@@ -226,6 +228,7 @@ internal object RustWhereDapLauncher {
         programArgs: List<String>,
         sourceFile: String?
     ): Boolean {
+        RustWhereDebugWatchService.getInstance(project).suppressWatchBriefly()
         val dapType = ConfigurationType.CONFIGURATION_TYPE_EP.extensionList.find {
             it.id == "DAPConfigurationType" || it.javaClass.name.endsWith("DAPConfigurationType")
         } ?: return false

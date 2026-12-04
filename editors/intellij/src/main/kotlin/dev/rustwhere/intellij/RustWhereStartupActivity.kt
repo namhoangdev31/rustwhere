@@ -23,6 +23,9 @@ class RustWhereStartupActivity : ProjectActivity {
         // Ensure bundled rustwhere binary is available on first run (zero-setup).
         RustWhereBinaryResolver.resolveExecutable("rustwhere")
 
+        // Enable automatic debug watch-on-save for RustWhere debug sessions.
+        RustWhereDebugWatchService.getInstance(project)
+
         // Auto-populate native Run/Debug Configurations for Cargo [bin] targets.
         RustWhereRunConfigHelper.ensureDefaultConfigurations(project)
 

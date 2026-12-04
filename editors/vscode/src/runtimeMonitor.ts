@@ -67,6 +67,7 @@ interface InternalSession {
   endpoints: Map<number, DetectedEndpoint>;
   logs: string[];
   watch: boolean;
+  restarting?: boolean;
   child?: ChildProcess;
   debugSession?: vscode.DebugSession;
   restartFn?: () => Promise<void>;
@@ -82,6 +83,8 @@ export class RuntimeMonitor implements vscode.Disposable {
 
   private readonly portStatusBar: vscode.StatusBarItem;
   private readonly pollTimer: NodeJS.Timeout;
+  private saveDebounceTimer?: NodeJS.Timeout;
+  private readonly pendingSavedFiles = new Set<string>();
   private readonly disposables: vscode.Disposable[] = [];
   private seq = 0;
 
@@ -98,7 +101,7 @@ export class RuntimeMonitor implements vscode.Disposable {
       this.emitter,
       vscode.workspace.onDidSaveTextDocument((doc) => {
         if (doc.languageId === "rust") {
-          void this.handleRustFileSaved(doc.uri.fsPath);
+          this.scheduleRustFileSaved(doc.uri.fsPath);
         }
       })
     );
@@ -106,6 +109,9 @@ export class RuntimeMonitor implements vscode.Disposable {
 
   dispose(): void {
     clearInterval(this.pollTimer);
+    if (this.saveDebounceTimer) {
+      clearTimeout(this.saveDebounceTimer);
+    }
     for (const s of this.sessions.values()) {
       this.killProcessTree(s);
     }
@@ -244,10 +250,18 @@ export class RuntimeMonitor implements vscode.Disposable {
       startedAt: Date.now(),
       endpoints: new Map(),
       logs: [],
-      watch: false,
+      watch: true,
       debugSession,
       restartFn: async () => {
-        await vscode.commands.executeCommand("workbench.action.debug.restart");
+        if (vscode.debug.activeDebugSession?.id === debugSession.id) {
+          await vscode.commands.executeCommand("workbench.action.debug.restart");
+          return;
+        }
+        await vscode.debug.stopDebugging(debugSession);
+        await vscode.debug.startDebugging(
+          debugSession.workspaceFolder,
+          debugSession.configuration
+        );
       },
     };
     this.sessions.set(id, session);
@@ -523,17 +537,56 @@ export class RuntimeMonitor implements vscode.Disposable {
     }
   }
 
-  private async handleRustFileSaved(filePath: string): Promise<void> {
-    const watched = Array.from(this.sessions.values()).filter(
-      (s) =>
+  private scheduleRustFileSaved(filePath: string): void {
+    this.pendingSavedFiles.add(filePath);
+    if (this.saveDebounceTimer) {
+      clearTimeout(this.saveDebounceTimer);
+    }
+    this.saveDebounceTimer = setTimeout(() => {
+      const files = Array.from(this.pendingSavedFiles);
+      this.pendingSavedFiles.clear();
+      this.saveDebounceTimer = undefined;
+      void this.handleRustFilesSaved(files);
+    }, 250);
+  }
+
+  private isFileRelevantToSession(session: InternalSession, filePath: string): boolean {
+    if (session.cwd.length === 0 || filePath.startsWith(session.cwd)) {
+      return true;
+    }
+    const fileWs = vscode.workspace.getWorkspaceFolder(vscode.Uri.file(filePath))?.uri.fsPath;
+    const cwdWs = vscode.workspace.getWorkspaceFolder(vscode.Uri.file(session.cwd))?.uri.fsPath;
+    return Boolean(fileWs && cwdWs && fileWs === cwdWs);
+  }
+
+  private async handleRustFilesSaved(filePaths: string[]): Promise<void> {
+    const now = Date.now();
+    const watched = Array.from(this.sessions.values()).filter((s) => {
+      if (!s.watch || s.restarting) {
+        return false;
+      }
+      const isActiveRun =
         s.kind === "run" &&
-        s.watch &&
-        (s.status === "running" || s.status === "building" || s.status === "failed") &&
-        (s.cwd.length === 0 || filePath.startsWith(s.cwd))
-    );
+        (s.status === "running" || s.status === "building" || s.status === "failed");
+      const isActiveDebug =
+        s.kind === "debug" &&
+        (s.status === "debugging" || s.status === "building") &&
+        now - s.startedAt > 500;
+      if (!isActiveRun && !isActiveDebug) {
+        return false;
+      }
+      return filePaths.some((fp) => this.isFileRelevantToSession(s, fp));
+    });
+
     for (const s of watched) {
-      if (s.restartFn) {
+      if (!s.restartFn || s.restarting) {
+        continue;
+      }
+      s.restarting = true;
+      try {
         await s.restartFn();
+      } finally {
+        s.restarting = false;
       }
     }
   }

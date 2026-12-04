@@ -227,6 +227,7 @@ class RustWhereCargoDebugRunner : AsyncProgramRunner<RunnerSettings>() {
 
     override fun execute(environment: ExecutionEnvironment, state: RunProfileState): Promise<RunContentDescriptor?> {
         val promise = AsyncPromise<RunContentDescriptor?>()
+        RustWhereDebugWatchService.getInstance(environment.project).suppressWatchBriefly()
         FileDocumentManager.getInstance().saveAllDocuments()
         val cfg = environment.runProfile as? RustWhereRunConfiguration
         if (cfg == null) {
