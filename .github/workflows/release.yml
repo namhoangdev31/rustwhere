@@ -1,21 +1,9 @@
-name: CI & Release RustWhere
+name: Release RustWhere
 
 on:
   push:
-    branches:
-      - main
     tags:
       - "v*"
-  pull_request:
-    branches:
-      - main
-  workflow_dispatch:
-    inputs:
-      publish:
-        description: "Publish to GitHub Releases / crates.io / VS Code / Open VSX / JetBrains"
-        type: boolean
-        required: false
-        default: false
 
 permissions:
   contents: write
@@ -120,7 +108,7 @@ jobs:
   publish-release:
     name: Publish GitHub Release & Marketplaces
     needs: [build-vsix, build-intellij]
-    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publish)
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     env:
       CRATES_IO_TOKEN: ${{ secrets.CRATES_IO_TOKEN }}
