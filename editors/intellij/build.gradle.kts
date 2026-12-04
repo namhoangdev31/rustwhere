@@ -22,7 +22,7 @@ dependencies {
 }
 
 kotlin {
-    jvmToolchain(17)
+    jvmToolchain(21)
 }
 
 tasks.processResources {
@@ -36,7 +36,7 @@ tasks.processResources {
 
 intellijPlatform {
     pluginConfiguration {
-        id = "dev.rustwhere.intellij"
+        id = "dev.rustwhere.namhoang31"
         name = "RustWhere"
         version = project.version.toString()
         ideaVersion {

@@ -3,7 +3,7 @@
 Thư mục này chứa cả **project plugin Android Studio / IntelliJ** (đóng gói `.zip`) lẫn hướng dẫn cấu hình nhanh qua `LSP4IJ`.
 
 ## Cách 1: Build Plugin `.zip` (1-click install vào Android Studio)
-Yêu cầu máy có `gradle` (hoặc mở thư mục `editors/intellij` bằng IntelliJ/Android Studio) và Java 17+:
+Yêu cầu máy có `gradle` (hoặc mở thư mục `editors/intellij` bằng IntelliJ/Android Studio) và Java 21+:
 ```bash
 cd editors/intellij
 gradle buildPlugin
